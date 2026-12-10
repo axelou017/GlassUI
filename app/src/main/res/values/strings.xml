@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_desc">GlassUI affiche le Control Center, le centre de notifications, la Dynamic Island, les bannières et le volume façon iOS par-dessus One UI. Le service lit les touches de volume (pour le curseur iOS) et peut activer les tuiles Wi-Fi / Bluetooth du panneau Samsung à ta place. Aucune donnée ne quitte le téléphone.</string>
-    <string name="wall_desc">Fond d\'écran animé façon Apple avec horloge Liquid Glass et effet liquide au déverrouillage.</string>
+    <string name="a11y_desc">GlassUI affiche le dock animé, le curseur de volume Liquid Glass et la barre latérale, et détecte le toucher au dos du téléphone. Le service lit les touches de volume (pour le curseur) et regarde si l\'écran d\'accueil est affiché (pour le dock). Aucune donnée ne quitte le téléphone.</string>
+    <string name="wall_desc">Ta photo avec effet profondeur, scène spatiale 3D et l\'horloge qui glisse de l\'écran verrouillé vers l\'accueil.</string>
+    <string name="kb_label">Français</string>
 </resources>

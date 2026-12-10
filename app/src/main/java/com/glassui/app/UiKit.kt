@@ -20,58 +20,6 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 
-/** Small glass UI kit shared by the settings screens. */
-object Ui {
-    fun section(ctx: Context, t: String) = ctx.text(13f, c(0x99FFFFFF), Fonts.semibold, t.uppercase()).apply {
-        setPadding(ctx.dpi(14f), ctx.dpi(22f), 0, ctx.dpi(8f))
-        letterSpacing = 0.04f
-    }
-
-    fun label(ctx: Context, t: String) = ctx.text(13f, c(0xB3FFFFFF), Fonts.semibold, t).apply {
-        setPadding(0, ctx.dpi(12f), 0, ctx.dpi(6f))
-    }
-
-    fun card(ctx: Context, v: View): View {
-        val f = FrameLayout(ctx)
-        f.background = GlassDrawable(ctx.dp(26f), 0x33000000 or 0x1A202020, ctx.dp(1.1f), rimStrength = 0.8f)
-        f.setPadding(ctx.dpi(16f), ctx.dpi(12f), ctx.dpi(16f), ctx.dpi(12f))
-        f.addView(v, FrameLayout.LayoutParams(-1, -2))
-        return f
-    }
-
-    fun toggle(ctx: Context, label: String, value: Boolean, onChange: (Boolean) -> Unit): View {
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, ctx.dpi(8f), 0, ctx.dpi(8f))
-        }
-        row.addView(ctx.text(15f, c(0xFFFFFFFF), Fonts.regular, label).apply { setLineSpacing(ctx.dp(1f), 1f) }, LinearLayout.LayoutParams(0, -2, 1f))
-        val sw = Switch(ctx)
-        sw.isChecked = value
-        sw.setOnCheckedChangeListener { _, b -> onChange(b) }
-        row.addView(sw)
-        row.setOnClickListener { sw.toggle() }
-        return row
-    }
-
-    fun prefToggle(ctx: Context, label: String, key: String) = toggle(ctx, label, Prefs.on(ctx, key)) { Prefs.set(ctx, key, it) }
-
-    fun button(ctx: Context, label: String, f: () -> Unit): TextView {
-        val t = ctx.text(15.5f, c(0xFF0A84FF), Fonts.semibold, label)
-        t.setPadding(0, ctx.dpi(12f), 0, ctx.dpi(12f))
-        t.setOnClickListener { f() }
-        return t
-    }
-
-    fun pill(ctx: Context, label: String, f: () -> Unit): TextView {
-        val t = ctx.text(14.5f, c(0xFFFFFFFF), Fonts.semibold, label)
-        t.gravity = Gravity.CENTER
-        t.setPadding(ctx.dpi(16f), ctx.dpi(9f), ctx.dpi(16f), ctx.dpi(9f))
-        t.background = GradientDrawable().apply { cornerRadius = ctx.dp(20f); setColor(c(0x33FFFFFF)) }
-        t.setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); f() }
-        return t
-    }
-}
-
 /** Horizontal row of selectable pills. */
 @SuppressLint("ViewConstructor")
 class ChipRow(
@@ -90,7 +38,7 @@ class ChipRow(
         isHorizontalScrollBarEnabled = false
         addView(row)
         for ((i, l) in labels.withIndex()) {
-            val t = ctx.text(14f, c(0xFFFFFFFF), faces?.getOrNull(i) ?: Fonts.medium, l)
+            val t = ctx.text(14f, T.text, faces?.getOrNull(i) ?: Fonts.medium, l)
             t.gravity = Gravity.CENTER
             t.setPadding(ctx.dpi(15f), ctx.dpi(9f), ctx.dpi(15f), ctx.dpi(9f))
             t.setOnClickListener {
@@ -111,9 +59,9 @@ class ChipRow(
             t.background = GradientDrawable().apply {
                 cornerRadius = context.dp(20f)
                 if (k == i) {
-                    setColor(c(0xF2FFFFFF)); t.setTextColor(c(0xFF000000))
+                    setColor(T.accent); t.setTextColor(c(0xFFFFFFFF))
                 } else {
-                    setColor(c(0x26FFFFFF)); t.setTextColor(c(0xFFFFFFFF))
+                    setColor(T.chip); t.setTextColor(T.text)
                 }
             }
             t.animate().scaleX(if (k == i) 1.04f else 1f).scaleY(if (k == i) 1.04f else 1f).setDuration(Motion.dur(context, 300)).setInterpolator(Motion.spring(context)).start()
@@ -132,7 +80,7 @@ class ColorRow(ctx: Context, private val colors: List<Int>, selected: Int, priva
         addView(row)
         for ((i, col) in colors.withIndex()) {
             val d = View(ctx)
-            d.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col or 0xFF000000.toInt()); setStroke(ctx.dpi(1f), c(0x55FFFFFF)) }
+            d.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col or 0xFF000000.toInt()); setStroke(ctx.dpi(1f), T.divider) }
             d.setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); mark(i); onPick(colors[i]) }
             dots.add(d)
             row.addView(d, LinearLayout.LayoutParams(ctx.dpi(34f), ctx.dpi(34f)).apply { rightMargin = ctx.dpi(10f) })
@@ -142,7 +90,7 @@ class ColorRow(ctx: Context, private val colors: List<Int>, selected: Int, priva
 
     fun mark(i: Int) {
         for ((k, d) in dots.withIndex()) {
-            d.foreground = if (k == i) GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(context.dpi(3f), c(0xFFFFFFFF)) } else null
+            d.foreground = if (k == i) GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(context.dpi(3f), T.accent) } else null
         }
     }
 }
@@ -162,11 +110,11 @@ class GSlider(
 ) : View(ctx) {
     var value = value.coerceIn(min, max)
         private set
-    private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c(0xE6FFFFFF); textSize = ctx.dp(14f); typeface = Fonts.medium }
-    private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c(0x99FFFFFF); textSize = ctx.dp(13f); typeface = Fonts.regular; textAlign = Paint.Align.RIGHT }
+    private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = T.text; textSize = ctx.dp(15f); typeface = Fonts.regular }
+    private val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = T.accent; textSize = ctx.dp(13.5f); typeface = Fonts.medium; textAlign = Paint.Align.RIGHT }
     private val track = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c(0xFFFFFFFF) }
-    private val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c(0xFFFFFFFF); setShadowLayer(ctx.dp(4f), 0f, ctx.dp(1f), 0x55000000) }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = T.accent }
+    private val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c(0xFFFFFFFF); setShadowLayer(ctx.dp(3f), 0f, ctx.dp(1f), 0x55000000) }
     private val r = RectF()
     private var grabbed = false
 
@@ -191,7 +139,7 @@ class GSlider(
             track.shader = LinearGradient(r.left, 0f, r.right, 0f, gradient, null, Shader.TileMode.CLAMP)
             track.alpha = 255
         } else {
-            track.shader = null; track.color = c(0x33FFFFFF)
+            track.shader = null; track.color = T.track
         }
         canvas.drawRoundRect(r, th, th, track)
         val x = pad + (width - pad * 2) * f()

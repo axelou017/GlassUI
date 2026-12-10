@@ -13,8 +13,8 @@ android {
         applicationId = "com.glassui.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 4
-        versionName = "2.2"
+        versionCode = 5
+        versionName = "3.0"
     }
 
     // Release signing: the keystore is never committed. Locally it comes from
@@ -49,4 +49,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
 }

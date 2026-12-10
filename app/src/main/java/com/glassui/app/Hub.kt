@@ -11,73 +11,63 @@ import android.media.session.PlaybackState
 import android.service.notification.StatusBarNotification
 
 object Prefs {
-    const val CC = "cc"
-    const val NC = "nc"
-    const val BANNERS = "banners"
-    const val ISLAND = "island"
-    const val ISLAND_ALWAYS = "island_always"
-    const val VOLUME = "volume"
-    const val STANDBY = "standby"
-    const val LOCK_CLOCK = "lock_clock"
-    const val WALL_STYLE = "wall_style"
-    const val WALL_DEPTH = "wall_depth"
-    const val WALL_TOUCH = "wall_touch"
-    const val WALL_CLOCK = "wall_clock"
-
-    // v2: animations
+    // general
     const val ANIM = "anim"
     const val FX = "fx"
     const val CASCADE = "cascade"
-    // v2: island
-    const val ISLAND_Y = "island_y"
-    const val ISLAND_NOTIF = "island_notif"
-    const val ISLAND_TINT = "island_tint"
-    // v2: lock screen
-    const val LOCK_FONT = "lock_font"
-    const val LOCK_LOOK = "lock_look"
-    const val LOCK_COLOR = "lock_color"
-    const val LOCK_SIZE = "lock_size"
-    const val LOCK_POS = "lock_pos"
-    const val LOCK_DATE = "lock_date"
-    const val LOCK_STACK = "lock_stack"
-    const val LOCK_INFO = "lock_info"
-    const val WALL_SPEED = "wall_speed"
-    const val UNLOCK_FX = "unlock_fx"
 
-    private val defaults = mapOf(
-        CC to true, NC to true, BANNERS to true, ISLAND to true, ISLAND_ALWAYS to false,
-        VOLUME to true, STANDBY to true, LOCK_CLOCK to false,
-        WALL_DEPTH to true, WALL_TOUCH to true, WALL_CLOCK to true,
-        CASCADE to true, ISLAND_NOTIF to false, ISLAND_TINT to true, LOCK_STACK to false, LOCK_INFO to true
+    // volume
+    const val VOLUME = "volume"
+    const val V_SIDE = "v_side"
+    const val V_Y = "v_y"
+    const val V_LEN = "v_len"
+    const val V_WIDTH = "v_width"
+    const val V_STYLE = "v_style"
+    const val V_COLOR = "v_color"
+    const val V_BLUR = "v_blur"
+    const val V_TIMEOUT = "v_timeout"
+    const val V_PERCENT = "v_percent"
+    const val V_TICKS = "v_ticks"
+
+    // features
+    const val BACKTAP = "f_backtap"
+    const val BT_DOUBLE = "f_bt_double"
+    const val BT_TRIPLE = "f_bt_triple"
+    const val BT_SENS = "f_bt_sens"
+    const val FLIP = "f_flip"
+    const val SIDEBAR = "f_sidebar"
+    const val SB_APPS = "f_sb_apps"
+    const val SB_SIDE = "f_sb_side"
+    const val SB_Y = "f_sb_y"
+    const val SHAKE_TORCH = "f_shake_torch"
+
+    private val defaults: Map<String, Any> = mapOf(
+        ANIM to 0, FX to 0, CASCADE to true,
+        VOLUME to true, V_SIDE to 0, V_Y to 24, V_LEN to 180, V_WIDTH to 54, V_STYLE to 0,
+        V_COLOR to 0xF2FFFFFF.toInt(), V_BLUR to 30, V_TIMEOUT to 18, V_PERCENT to false, V_TICKS to true,
+        BACKTAP to false, BT_DOUBLE to 1, BT_TRIPLE to 3, BT_SENS to 50, FLIP to false,
+        SIDEBAR to false, SB_SIDE to 0, SB_Y to 40, SHAKE_TORCH to false
     )
-    private val intDefaults = mapOf(
-        ANIM to 0, FX to 0, ISLAND_Y to -4,
-        LOCK_FONT to 0, LOCK_LOOK to 0, LOCK_COLOR to 0, LOCK_SIZE to 100, LOCK_POS to 125, LOCK_DATE to 0,
-        WALL_SPEED to 100, UNLOCK_FX to 0
-    )
+
+    private val extra = HashMap<String, Any>()
+
+    /** Lets every feature declare its own defaults. */
+    fun register(map: Map<String, Any>) = extra.putAll(map)
 
     fun sp(ctx: Context): SharedPreferences =
         ctx.applicationContext.getSharedPreferences("glassui", Context.MODE_PRIVATE)
 
-    fun on(ctx: Context, key: String): Boolean = sp(ctx).getBoolean(key, defaults[key] ?: false)
-    fun set(ctx: Context, key: String, v: Boolean) = sp(ctx).edit().putBoolean(key, v).apply()
-    fun style(ctx: Context): Int = sp(ctx).getInt(WALL_STYLE, 0)
-    fun setStyle(ctx: Context, v: Int) = sp(ctx).edit().putInt(WALL_STYLE, v).apply()
-    fun int(ctx: Context, key: String): Int = sp(ctx).getInt(key, intDefaults[key] ?: 0)
-    fun setInt(ctx: Context, key: String, v: Int) = sp(ctx).edit().putInt(key, v).apply()
-}
+    private fun def(key: String): Any? = defaults[key] ?: extra[key]
 
-/** Banner payload, either from a real notification or a demo. */
-data class BannerData(
-    val key: String,
-    val icon: Drawable?,
-    val app: String,
-    val title: String,
-    val text: String,
-    val large: Bitmap?,
-    val sbn: StatusBarNotification?,
-    val action: (() -> Unit)? = null
-)
+    fun on(ctx: Context, key: String): Boolean = sp(ctx).getBoolean(key, def(key) as? Boolean ?: false)
+    fun set(ctx: Context, key: String, v: Boolean) = sp(ctx).edit().putBoolean(key, v).apply()
+    fun int(ctx: Context, key: String): Int = sp(ctx).getInt(key, def(key) as? Int ?: 0)
+    fun setInt(ctx: Context, key: String, v: Int) = sp(ctx).edit().putInt(key, v).apply()
+    fun str(ctx: Context, key: String): String = sp(ctx).getString(key, def(key) as? String ?: "") ?: ""
+    fun setStr(ctx: Context, key: String, v: String) = sp(ctx).edit().putString(key, v).apply()
+    fun list(ctx: Context, key: String): List<String> = str(ctx, key).split('|').filter { it.isNotBlank() }
+    fun setList(ctx: Context, key: String, v: List<String>) = setStr(ctx, key, v.joinToString("|"))
+}
 
 /** In-process state shared by the accessibility service, the listener and the UI. */
 object Hub {

@@ -145,36 +145,39 @@ object Updater {
         }.start()
     }
 
-    /** Auto check at most every 6 h; shows a glass banner when an update is out. */
-    fun autoCheck(s: GlassService) {
+    /** Auto check at most every 6 h; posts a notification when an update is out. */
+    fun autoCheck(s: Context) {
         if (!autoOn(s)) return
         val last = Prefs.sp(s).getLong(LAST_CHECK, 0L)
         if (System.currentTimeMillis() - last < 6 * 3600_000L) return
         check(s, silent = true) { rel ->
             if (rel == null) return@check
             if (Prefs.sp(s).getLong(SKIPPED, 0L) == rel.code) return@check
-            Prefs.sp(s).edit().putLong(SKIPPED, rel.code).apply() // one banner per version
-            s.banners?.show(
-                BannerData(
-                    "update", Hub.appIcon(s, s.packageName), "GlassUI", "Mise à jour ${rel.name} ✨",
-                    "Touche pour l'installer, tes réglages sont gardés.", null, null
-                ) { openApp(s, install = true) }
-            )
+            Prefs.sp(s).edit().putLong(SKIPPED, rel.code).apply() // one notification per version
+            notify(s, "Mise à jour ${rel.name} ✨", "Touche pour l'installer, tes réglages sont gardés.", install = true)
         }
     }
 
-    /** After an update: thank-you banner once per new version. */
-    fun announceIfUpdated(s: GlassService) {
+    /** After an update: one notification per new version. */
+    fun announceIfUpdated(s: Context) {
         val now = currentCode(s)
         val seen = Prefs.sp(s).getLong(SEEN_CODE, 0L)
         Prefs.sp(s).edit().putLong(SEEN_CODE, now).apply()
-        if (seen in 1 until now) {
-            later(2500) {
-                s.banners?.show(
-                    BannerData("updated", Hub.appIcon(s, s.packageName), "GlassUI", "Mis à jour en ${currentName(s)} ✅",
-                        "Tout est prêt, rien à réactiver.", null, null) { openApp(s, install = false) }
-                )
-            }
+        if (seen in 1 until now) notify(s, "Mis à jour en ${currentName(s)} ✅", "Tout est prêt, rien à réactiver.", install = false)
+    }
+
+    private fun notify(ctx: Context, title: String, text: String, install: Boolean) {
+        try {
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel("updates", "Mises à jour", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            val i = Intent(ctx, MainActivity::class.java).putExtra("install_update", install).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pi = PendingIntent.getActivity(ctx, if (install) 41 else 42, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = android.app.Notification.Builder(ctx, "updates")
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(title).setContentText(text)
+                .setContentIntent(pi).setAutoCancel(true).build()
+            nm.notify(7, n)
+        } catch (_: Exception) {
         }
     }
 

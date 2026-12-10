@@ -1,12 +1,10 @@
 package com.glassui.app
 
 import android.app.Notification
-import android.app.NotificationManager
 import android.content.ComponentName
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
@@ -43,13 +41,9 @@ class NotifListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) {
         refresh()
-        // a media session may have just appeared
         try {
             pickMedia(msm?.getActiveSessions(ComponentName(this, NotifListener::class.java)))
         } catch (_: Exception) {
-        }
-        if (shouldBanner(sbn, rankingMap)) {
-            Hub.service?.showBanner(sbn)
         }
     }
 
@@ -57,8 +51,12 @@ class NotifListener : NotificationListenerService() {
         refresh()
     }
 
-    override fun onInterruptionFilterChanged(interruptionFilter: Int) {
-        Hub.service?.panels?.refreshStates()
+    /** Do Not Disturb on / off (used by "flip to silence"). */
+    fun setSilent(on: Boolean) {
+        try {
+            requestInterruptionFilter(if (on) INTERRUPTION_FILTER_PRIORITY else INTERRUPTION_FILTER_ALL)
+        } catch (_: Exception) {
+        }
     }
 
     fun refresh() {
@@ -78,29 +76,5 @@ class NotifListener : NotificationListenerService() {
             !(e.getCharSequence(Notification.EXTRA_TITLE).isNullOrBlank() && e.getCharSequence(Notification.EXTRA_TEXT).isNullOrBlank())
         }.sortedByDescending { it.postTime }
         Hub.setNotifications(visible)
-        Hub.service?.island?.onNotificationsChanged(all)
-    }
-
-    private fun shouldBanner(sbn: StatusBarNotification, map: RankingMap?): Boolean {
-        if (!Prefs.on(this, Prefs.BANNERS)) return false
-        if (sbn.packageName == packageName || sbn.isOngoing || Hub.isSummary(sbn) || Hub.isMedia(sbn)) return false
-        val pm = getSystemService(PowerManager::class.java)
-        if (!pm.isInteractive) return false
-        val n = sbn.notification
-        val prev = lastAlert[sbn.key]
-        val now = System.currentTimeMillis()
-        if (prev != null && ((n.flags and Notification.FLAG_ONLY_ALERT_ONCE) != 0 || now - prev < 2000)) return false
-        if (map != null) {
-            val r = Ranking()
-            if (map.getRanking(sbn.key, r)) {
-                if (r.importance < NotificationManager.IMPORTANCE_DEFAULT) return false
-                if (!r.matchesInterruptionFilter()) return false
-                if (r.isSuspended) return false
-            }
-        }
-        if (Hub.title(sbn).isBlank() && Hub.body(sbn).isBlank()) return false
-        lastAlert[sbn.key] = now
-        if (lastAlert.size > 300) lastAlert.clear()
-        return true
     }
 }
