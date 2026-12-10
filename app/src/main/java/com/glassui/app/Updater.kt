@@ -26,6 +26,7 @@ object Updater {
     private const val LAST_CHECK = "upd_last"
     private const val SKIPPED = "upd_skip"
     private const val SEEN_CODE = "upd_seen_code"
+    private const val CACHE = "upd_cache"
 
     class Release(val code: Long, val name: String, val notes: String, val url: String, val size: Long)
 
@@ -67,6 +68,30 @@ object Updater {
 
     fun autoOn(ctx: Context) = Prefs.sp(ctx).getBoolean(AUTO, true)
 
+    /** The process can die between a check and the user's tap: keep the found release on disk. */
+    fun restore(ctx: Context) {
+        if (state != State.IDLE || latest != null) return
+        val raw = Prefs.sp(ctx).getString(CACHE, null) ?: return
+        try {
+            val j = JSONObject(raw)
+            val rel = Release(j.getLong("code"), j.getString("name"), j.optString("notes"), j.getString("url"), j.optLong("size"))
+            if (rel.code > currentCode(ctx)) {
+                latest = rel; state = State.AVAILABLE; message = "${rel.name} disponible"
+            } else Prefs.sp(ctx).edit().remove(CACHE).apply()
+        } catch (_: Exception) {
+            Prefs.sp(ctx).edit().remove(CACHE).apply()
+        }
+    }
+
+    private fun cache(ctx: Context, rel: Release?) {
+        val e = Prefs.sp(ctx).edit()
+        if (rel == null) e.remove(CACHE) else e.putString(
+            CACHE, JSONObject().put("code", rel.code).put("name", rel.name).put("notes", rel.notes)
+                .put("url", rel.url).put("size", rel.size).toString()
+        )
+        e.apply()
+    }
+
     /** Background check. [silent] = no "checking" state shown (auto checks). */
     fun check(ctx: Context, silent: Boolean = false, done: ((Release?) -> Unit)? = null) {
         if (state == State.CHECKING || state == State.DOWNLOADING || state == State.INSTALLING) return
@@ -102,10 +127,10 @@ object Updater {
                 val rel = Release(rc, j.optString("name").ifBlank { tag }, j.optString("body"), url, size)
                 Prefs.sp(app).edit().putLong(LAST_CHECK, System.currentTimeMillis()).apply()
                 if (rc > currentCode(app) && url.isNotEmpty()) {
-                    found = rel; latest = rel
+                    found = rel; latest = rel; cache(app, rel)
                     set(State.AVAILABLE, "${rel.name} disponible")
                 } else {
-                    latest = null
+                    latest = null; cache(app, null)
                     if (!silent || state != State.IDLE) set(State.UP_TO_DATE, "GlassUI est à jour")
                 }
             } catch (e: Exception) {

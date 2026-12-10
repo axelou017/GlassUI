@@ -58,8 +58,8 @@ class MainActivity : Activity() {
 
         // ---- header over the live preview
         val header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        header.addView(text(15f, c(0xCCFFFFFF), Fonts.semibold, "GlassUI 2").apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
-        header.addView(View(this), LinearLayout.LayoutParams(1, (resources.displayMetrics.heightPixels * 0.36f).toInt()))
+        // no title here: it collided with the lock screen date drawn by the live preview
+        header.addView(View(this), LinearLayout.LayoutParams(1, (resources.displayMetrics.heightPixels * 0.36f).toInt() + dpi(22f)))
         col.addView(header, LinearLayout.LayoutParams(-1, -2))
 
         // ---- lock screen editor (hero card)
@@ -271,6 +271,7 @@ class MainActivity : Activity() {
         super.onResume()
         LockWatch.init(this)
         Updater.observe(updObs)
+        Updater.restore(this)
         renderUpdate()
         // came back from the "install unknown apps" screen: continue the update
         if (Updater.pendingInstall && Updater.canInstall(this) && Updater.latest != null) {
