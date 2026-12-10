@@ -12,5 +12,6 @@ Ensuite l'appli se met à jour toute seule (GlassUI › Mises à jour) : réglag
 1. Augmente `versionCode` / `versionName` dans `app/build.gradle.kts`, écris `release-notes.md`.
 2. Push sur `main` : GitHub Actions compile, signe et publie la release `v<versionCode>`.
 
-Secrets requis : `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+Secrets requis pour la publication auto : `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+Sans eux, le workflow ne fait rien et la release (APK signé avec la même clé) est publiée à la main.
 La clé de signature n'est jamais dans le dépôt.
