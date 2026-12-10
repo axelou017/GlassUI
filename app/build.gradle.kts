@@ -24,7 +24,7 @@ android {
         val f = rootProject.file("signing.properties")
         if (f.exists()) f.inputStream().use { load(it) }
     }
-    fun secret(k: String): String? = System.getenv(k) ?: local.getProperty(k)
+    fun secret(k: String): String? = (System.getenv(k) ?: local.getProperty(k))?.trim()?.ifEmpty { null }
 
     signingConfigs {
         create("release") {

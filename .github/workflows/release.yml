@@ -27,12 +27,18 @@ jobs:
         id: key
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
             echo "::notice::No KEYSTORE_B64 secret: build skipped, release published manually"
             echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          echo "$KEYSTORE_B64" | base64 -d > glassui.keystore
+          # Copy-paste can add spaces, line breaks or quotes: keep only base64 characters.
+          printf '%s' "$KEYSTORE_B64" | tr -cd 'A-Za-z0-9+/=' | base64 -d > glassui.keystore || true
+          if ! keytool -list -keystore glassui.keystore -storepass "$(printf '%s' "$KEYSTORE_PASSWORD" | xargs)" >/dev/null 2>&1; then
+            echo "::error::KEYSTORE_B64 ou KEYSTORE_PASSWORD incorrect ($(stat -c %s glassui.keystore) octets lus, 2570 attendus). Recolle le secret en entier."
+            exit 1
+          fi
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
       - name: Read version
