@@ -27,6 +27,10 @@ object Updater {
     private const val SKIPPED = "upd_skip"
     private const val SEEN_CODE = "upd_seen_code"
     private const val CACHE = "upd_cache"
+    private const val SEEN_APP = "upd_seen_app"
+    private const val NEW_CODE = "upd_new_code"
+    private const val NEW_NAME = "upd_new_name"
+    private const val NEW_NOTES = "upd_new_notes"
 
     class Release(val code: Long, val name: String, val notes: String, val url: String, val size: Long)
 
@@ -174,6 +178,47 @@ object Updater {
         }
     }
 
+    /**
+     * Once per version, after an update (not after a fresh install): the release name and notes.
+     * Notes come from the install-time copy, else from GitHub (updates started by an older build).
+     */
+    fun whatsNew(ctx: Context, done: (name: String, notes: String) -> Unit) {
+        val app = ctx.applicationContext
+        val sp = Prefs.sp(app)
+        val code = currentCode(app)
+        if (sp.getLong(SEEN_APP, 0L) >= code) return
+        val updated = try {
+            val pi = app.packageManager.getPackageInfo(app.packageName, 0)
+            pi.lastUpdateTime > pi.firstInstallTime + 1000
+        } catch (_: Exception) {
+            false
+        }
+        sp.edit().putLong(SEEN_APP, code).apply()
+        if (!updated) return
+        val name = "GlassUI ${currentName(app)}"
+        if (sp.getLong(NEW_CODE, 0L) == code) {
+            val notes = sp.getString(NEW_NOTES, "").orEmpty()
+            sp.edit().remove(NEW_CODE).remove(NEW_NAME).remove(NEW_NOTES).apply()
+            if (notes.isNotBlank()) done(name, notes)
+            return
+        }
+        Thread {
+            try {
+                val con = URL("https://api.github.com/repos/$REPO/releases/tags/v$code").openConnection() as HttpURLConnection
+                con.connectTimeout = 8000; con.readTimeout = 8000
+                con.setRequestProperty("Accept", "application/vnd.github+json")
+                con.setRequestProperty("User-Agent", "GlassUI-Updater")
+                if (con.responseCode in 200..299) {
+                    val notes = JSONObject(con.inputStream.bufferedReader().use { it.readText() }).optString("body")
+                    if (notes.isNotBlank()) mainHandler.post { done(name, notes) }
+                }
+            } catch (_: Exception) {
+            }
+        }.start()
+    }
+
+    fun cleanNotes(notes: String) = notes.replace("\r", "").replace(Regex("^#+\\s*", RegexOption.MULTILINE), "").trim().take(700)
+
     fun openApp(ctx: Context, install: Boolean) {
         startSafe(ctx, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("install_update", install))
     }
@@ -200,6 +245,8 @@ object Updater {
             askInstallPermission(ctx); return
         }
         progress = 0f
+        // remembered for the "what's new" card shown after the update
+        Prefs.sp(app).edit().putLong(NEW_CODE, rel.code).putString(NEW_NAME, rel.name).putString(NEW_NOTES, rel.notes).apply()
         set(State.DOWNLOADING, "Téléchargement…")
         Thread {
             val pi = app.packageManager.packageInstaller

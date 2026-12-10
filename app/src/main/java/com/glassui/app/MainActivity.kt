@@ -62,6 +62,10 @@ class MainActivity : Activity() {
         header.addView(View(this), LinearLayout.LayoutParams(1, (resources.displayMetrics.heightPixels * 0.36f).toInt() + dpi(22f)))
         col.addView(header, LinearLayout.LayoutParams(-1, -2))
 
+        // ---- what's new (after an update)
+        newsCard = whatsNewCard().also { it.visibility = View.GONE }
+        col.addView(newsCard)
+
         // ---- lock screen editor (hero card)
         val hero = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val htx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -224,6 +228,36 @@ class MainActivity : Activity() {
         return card(v)
     }
 
+    private lateinit var newsCard: View
+    private lateinit var newsTitle: TextView
+    private lateinit var newsBody: TextView
+
+    private fun whatsNewCard(): View {
+        val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val txt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        txt.addView(text(12f, c(0xFF0A84FF), Fonts.semibold, "NOUVEAUTÉS"))
+        newsTitle = text(18f, c(0xFFFFFFFF), Fonts.bold, "").apply { setPadding(0, dpi(2f), 0, 0) }
+        txt.addView(newsTitle)
+        row.addView(txt, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(Ui.pill(this, "OK") {
+            newsCard.animate().alpha(0f).translationY(-dp(12f)).setDuration(220).withEndAction { newsCard.visibility = View.GONE }.start()
+        })
+        v.addView(row)
+        newsBody = text(14f, c(0xD9FFFFFF), Fonts.regular, "").apply { setPadding(0, dpi(10f), 0, 0); setLineSpacing(dp(3f), 1f) }
+        v.addView(newsBody)
+        return card(v)
+    }
+
+    private fun showWhatsNew(name: String, notes: String) {
+        if (isFinishing || isDestroyed) return
+        newsTitle.text = name
+        newsBody.text = Updater.cleanNotes(notes)
+        newsCard.visibility = View.VISIBLE
+        newsCard.alpha = 0f; newsCard.translationY = dp(16f)
+        newsCard.animate().alpha(1f).translationY(0f).setInterpolator(Motion.spring(this)).setDuration(Motion.dur(this, 560)).start()
+    }
+
     private fun onUpdateButton() {
         when (Updater.state) {
             Updater.State.AVAILABLE, Updater.State.ERROR -> if (Updater.latest != null) {
@@ -264,7 +298,7 @@ class MainActivity : Activity() {
         updBar.requestLayout()
         val notes = rel?.notes?.trim().orEmpty()
         updNotes.visibility = if (st == Updater.State.AVAILABLE && notes.isNotEmpty()) View.VISIBLE else View.GONE
-        updNotes.text = notes.replace("\r", "").replace(Regex("^#+\\s*", RegexOption.MULTILINE), "").take(600)
+        updNotes.text = Updater.cleanNotes(notes)
     }
 
     override fun onResume() {
@@ -273,6 +307,7 @@ class MainActivity : Activity() {
         Updater.observe(updObs)
         Updater.restore(this)
         renderUpdate()
+        Updater.whatsNew(this) { name, notes -> showWhatsNew(name, notes) }
         // came back from the "install unknown apps" screen: continue the update
         if (Updater.pendingInstall && Updater.canInstall(this) && Updater.latest != null) {
             Updater.pendingInstall = false; Updater.install(this)
