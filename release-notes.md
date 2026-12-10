@@ -1,4 +1,4 @@
-GlassUI 3.0.1 — fini les plantages en chaîne
+GlassUI 3.0.2 — le clavier marche
 
-• L'app ne plante plus quand une fonction a un souci : l'erreur est isolée, le dock, le clavier et le fond d'écran continuent de marcher.
-• Si quelque chose coince, une carte « GlassUI a planté » apparaît sur l'accueil : touche « Copier le rapport » et envoie-le, on corrige direct.
+• Corrigé : le clavier GlassUI plantait à l'ouverture (et entraînait le reste de l'app avec lui).
+• Si une autre erreur apparaît, la carte « GlassUI a planté » sur l'accueil permet toujours de copier le rapport.

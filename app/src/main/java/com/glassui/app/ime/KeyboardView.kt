@@ -85,13 +85,6 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
     private val tmp = RectF()
     private val audio = ime.getSystemService(AudioManager::class.java)
 
-    init {
-        reload()
-        setOnApplyWindowInsetsListener { _, ins ->
-            navInset = ins.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
-            requestLayout(); ins
-        }
-    }
 
     fun reload() {
         val c = context
@@ -960,4 +953,13 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
 
     @Suppress("unused")
     private fun keep() = min(0, 0)
+
+    // last: every property above must exist before the keyboard is built
+    init {
+        reload()
+        setOnApplyWindowInsetsListener { _, ins ->
+            navInset = ins.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+            requestLayout(); ins
+        }
+    }
 }
