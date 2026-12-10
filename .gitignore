@@ -1,0 +1,17 @@
+# build
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+
+# secrets: never publish the signing key
+*.keystore
+*.jks
+signing.properties
+
+# deliverables
+*.apk
+*.zip
