@@ -174,7 +174,8 @@ class VolumeView(ctx: Context, private val thin: Boolean, private val onChange: 
         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    override fun onDraw(canvas: Canvas) {
+    override fun onDraw(canvas: Canvas) = guard("Overlays.draw") { drawSafe(canvas) }
+    private fun drawSafe(canvas: Canvas) {
         canvas.save()
         // rubber band: scale along the long axis from the opposite end
         if (stretch != 0f) canvas.scale(1f - abs(stretch) * 0.35f, 1f + abs(stretch), width / 2f, if (stretch > 0) height.toFloat() else 0f)
@@ -207,7 +208,8 @@ class VolumeView(ctx: Context, private val thin: Boolean, private val onChange: 
         canvas.restore()
     }
 
-    override fun onTouchEvent(e: MotionEvent): Boolean {
+    override fun onTouchEvent(e: MotionEvent): Boolean = guard("Overlays.touch", true) { touchSafe(e) }
+    private fun touchSafe(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 anim?.cancel(); startL = level; y0 = e.y

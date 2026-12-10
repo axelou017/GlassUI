@@ -35,7 +35,9 @@ class GlassService : AccessibilityService() {
     var charging = false
     private var receiverOn = false
 
-    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> guard("service.pref.$key") { onPref(key) } }
+
+    private fun onPref(key: String?) {
         if (key == null) applyPrefs() else when {
             key.startsWith("d_") -> dock?.rebuild()
             key.startsWith("f_sb") -> applySidebar()
@@ -45,7 +47,9 @@ class GlassService : AccessibilityService() {
     }
 
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(ctx: Context, i: Intent) {
+        override fun onReceive(ctx: Context, i: Intent) = guard("service.receiver.${i.action}") { receive(ctx, i) }
+
+        private fun receive(ctx: Context, i: Intent) {
             when (i.action) {
                 Intent.ACTION_BATTERY_CHANGED -> {
                     val lvl = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
@@ -103,10 +107,10 @@ class GlassService : AccessibilityService() {
             registerReceiver(receiver, f, Context.RECEIVER_EXPORTED)
             receiverOn = true
         }
-        applyPrefs()
-        Updater.announceIfUpdated(this)
+        guard("service.applyPrefs") { applyPrefs() }
+        guard("service.announce") { Updater.announceIfUpdated(this) }
         later(8000) { Updater.autoCheck(this) }
-        Widgets.updateAll(this)
+        guard("service.widgets") { Widgets.updateAll(this) }
     }
 
     fun applyPrefs() {
@@ -115,10 +119,12 @@ class GlassService : AccessibilityService() {
         } else {
             volume?.hide(); volume = null
         }
-        if (dock == null) dock = DockController(this)
-        dock?.rebuild()
-        applySidebar()
-        applySensors()
+        guard("dock.rebuild") {
+            if (dock == null) dock = DockController(this)
+            dock?.rebuild()
+        }
+        guard("sidebar") { applySidebar() }
+        guard("sensors") { applySensors() }
     }
 
     private fun applySidebar() {
@@ -137,17 +143,19 @@ class GlassService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         event ?: return
-        dock?.onEvent(event)
-        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() != packageName) sidebar?.close()
+        guard("dock.event") { dock?.onEvent(event) }
+        guard("sidebar.event") {
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName?.toString() != packageName) sidebar?.close()
+        }
     }
 
-    override fun onKeyEvent(event: KeyEvent): Boolean = volume?.handleKey(event) ?: false
+    override fun onKeyEvent(event: KeyEvent): Boolean = guard("volume.key", false) { volume?.handleKey(event) ?: false }
 
     override fun onInterrupt() {}
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        dock?.hide(true)
+        guard("service.config") { dock?.hide(true) }
         later(300) { applyPrefs() }
     }
 

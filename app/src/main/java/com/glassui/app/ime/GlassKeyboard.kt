@@ -36,27 +36,29 @@ class GlassKeyboard : InputMethodService() {
         return v
     }
 
+    private fun safe(where: String, b: () -> Unit) = com.glassui.app.guard("keyboard.$where", b)
+
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        setupWindow()
-        view?.start(info)
+        safe("window") { setupWindow() }
+        safe("start") { view?.start(info) }
     }
 
     override fun onWindowShown() {
         super.onWindowShown()
-        setupWindow()
+        safe("window") { setupWindow() }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
-        view?.finish()
+        safe("finish") { view?.finish() }
         super.onFinishInputView(finishingInput)
     }
 
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        view?.onSelection()
+        safe("selection") { view?.onSelection() }
     }
 
     /** Translucent IME window with a real background blur (Android 12+, if the phone allows it). */
@@ -80,7 +82,9 @@ class GlassKeyboard : InputMethodService() {
         view?.invalidate()
     }
 
-    private fun saveClip() {
+    private fun saveClip() = safe("clip") { saveClip0() }
+
+    private fun saveClip0() {
         if (!Prefs.on(this, KbCfg.CLIP)) return
         val t = try {
             clip?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()

@@ -128,7 +128,8 @@ class GSlider(
 
     private fun f() = (value - min).toFloat() / (max - min).coerceAtLeast(1)
 
-    override fun onDraw(canvas: Canvas) {
+    override fun onDraw(canvas: Canvas) = guard("UiKit.draw") { drawSafe(canvas) }
+    private fun drawSafe(canvas: Canvas) {
         val pad = dp(12f)
         canvas.drawText(title, 0f, dp(16f), tp)
         canvas.drawText(fmt(value), width.toFloat(), dp(16f), vp)
@@ -154,7 +155,8 @@ class GSlider(
     private val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop.toFloat()
 
     /** Grabs only on a horizontal drag, so the sheet can still scroll over the sliders. */
-    override fun onTouchEvent(e: MotionEvent): Boolean {
+    override fun onTouchEvent(e: MotionEvent): Boolean = guard("UiKit.touch", true) { touchSafe(e) }
+    private fun touchSafe(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 x0 = e.x; y0 = e.y; grabbed = false

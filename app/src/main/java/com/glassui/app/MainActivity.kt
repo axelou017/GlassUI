@@ -92,7 +92,13 @@ class MainActivity : Activity() {
 
     private fun show(id: String, anim: Int) {
         val old = if (host.childCount > 0) host.getChildAt(host.childCount - 1) else null
-        val v = page(id)
+        val v = try {
+            page(id)
+        } catch (e: Throwable) {
+            App.report("page.$id", e)
+            if (id == "home") throw e
+            stack.remove(id); page(stack.lastOrNull() ?: "home")
+        }
         host.addView(v, FrameLayout.LayoutParams(-1, -1))
         if (old != null) {
             if (anim == 0) host.removeView(old) else {
@@ -171,6 +177,7 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ home
 
     private fun homePage() = scaffold("GlassUI", "Version ${Updater.currentName(this)}", back = false) { col ->
+        App.lastCrash(this)?.let { col.addView(crashCard(it)) }
         val news = whatsNewCard(); col.addView(news)
         col.addView(updateBanner())
         col.addView(ui.group(
@@ -194,6 +201,20 @@ class MainActivity : Activity() {
             ui.row("À propos de GlassUI", "Version ${Updater.currentName(this)}", Glyph.INFO, c(0xFF8E8E93)) { push("about") }
         ))
         onResumePage = { Updater.whatsNew(this) { name, notes -> showWhatsNew(news, name, notes) } }
+    }
+
+    private fun crashCard(log: String): View {
+        val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(22f), dpi(18f), dpi(22f), dpi(18f)) }
+        v.addView(text(12.5f, 0xFFFF453A.toInt(), Fonts.semibold, "GLASSUI A PLANTÉ"))
+        v.addView(text(14.5f, T.sub, Fonts.regular, "Copie le rapport et envoie-le pour qu'on corrige.").apply { setPadding(0, dpi(6f), 0, dpi(8f)) })
+        v.addView(text(11f, T.sub, android.graphics.Typeface.MONOSPACE, log.lines().take(8).joinToString("\n")).apply { maxLines = 8 })
+        val card = ui.card(v)
+        v.addView(ui.button("Copier le rapport", primary = true) {
+            getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("GlassUI crash", log))
+            android.widget.Toast.makeText(this, "Rapport copié", android.widget.Toast.LENGTH_SHORT).show()
+        })
+        v.addView(ui.button("Effacer") { App.clearCrash(this); card.visibility = View.GONE })
+        return card
     }
 
     private fun updateBanner(): View {

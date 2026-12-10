@@ -13,8 +13,8 @@ android {
         applicationId = "com.glassui.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 5
-        versionName = "3.0"
+        versionCode = 6
+        versionName = "3.0.1"
     }
 
     // Release signing: the keystore is never committed. Locally it comes from

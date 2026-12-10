@@ -225,7 +225,8 @@ class IconView(ctx: Context, var ico: Ico, var color: Int = 0xFFFFFFFF.toInt(), 
             field = v; invalidate()
         }
 
-    override fun onDraw(canvas: Canvas) {
+    override fun onDraw(canvas: Canvas) = guard("Icons.draw") { drawSafe(canvas) }
+    private fun drawSafe(canvas: Canvas) {
         val s = min(width, height) * scale
         Icons.draw(canvas, ico, width / 2f, height / 2f, s, color, level)
     }

@@ -81,7 +81,8 @@ class DepthPreview(ctx: Context) : android.view.View(ctx), SensorEventListener {
     private var bx = Float.NaN
     private var by = 0f
 
-    override fun onSensorChanged(e: SensorEvent) {
+    override fun onSensorChanged(e: SensorEvent) = guard("Previews.sensor") { sensorSafe(e) }
+    private fun sensorSafe(e: SensorEvent) {
         if (!Prefs.on(context, WallCfg.TILT)) {
             renderer.tiltX = 0f; renderer.tiltY = 0f; return
         }
@@ -100,7 +101,8 @@ class DepthPreview(ctx: Context) : android.view.View(ctx), SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
-    override fun onDraw(c: Canvas) {
+    override fun onDraw(c: Canvas) = guard("Previews.draw") { drawSafe(c) }
+    private fun drawSafe(c: Canvas) {
         val size = Screen.size(context)
         val h = height.toFloat()
         val w = h * size.x / size.y
@@ -158,7 +160,8 @@ class DockPreview(ctx: Context) : FrameLayout(ctx), DockHost {
         requestLayout()
     }
 
-    override fun onDraw(c: Canvas) {
+    override fun onDraw(c: Canvas) = guard("Previews.draw") { drawSafe(c) }
+    private fun drawSafe(c: Canvas) {
         bgPaint.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), intArrayOf(0xFF3B1D6E.toInt(), 0xFF0E5E6F.toInt(), 0xFFFF6FB5.toInt()), null, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
     }

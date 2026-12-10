@@ -106,7 +106,7 @@ class DockController(private val s: GlassService) : DockHost {
     var dy = 0; var dw = 0; var dh = 0
     var head = 0
 
-    private val evalR = Runnable { scheduled = false; evaluate() }
+    private val evalR = Runnable { scheduled = false; guard("dock.evaluate") { evaluate() } }
 
     fun onEvent(e: AccessibilityEvent) {
         if (!Prefs.on(s, DockCfg.ON)) return
@@ -315,7 +315,8 @@ class DockView(private val s: android.content.Context, private val ctrl: DockHos
         return 1f + magAmt * mag * exp(-d * d / 1.6f)
     }
 
-    override fun onDraw(c: Canvas) {
+    override fun onDraw(c: Canvas) = guard("Dock.draw") { drawSafe(c) }
+    private fun drawSafe(c: Canvas) {
         val cy0 = top0 + pad + icon / 2
         val scales = FloatArray(n) { scaleAt(it) }
         // spread: neighbours move away from the finger so big icons do not overlap
@@ -436,7 +437,8 @@ class DockView(private val s: android.content.Context, private val ctrl: DockHos
         }
     }
 
-    override fun onTouchEvent(e: MotionEvent): Boolean {
+    override fun onTouchEvent(e: MotionEvent): Boolean = guard("Dock.touch", true) { touchSafe(e) }
+    private fun touchSafe(e: MotionEvent): Boolean {
         val slop = s.dp(10f)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {

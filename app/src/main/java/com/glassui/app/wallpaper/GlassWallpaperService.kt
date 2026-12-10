@@ -1,5 +1,6 @@
 package com.glassui.app.wallpaper
 
+import com.glassui.app.guard
 import android.animation.ValueAnimator
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -52,7 +53,9 @@ class GlassWallpaperService : WallpaperService() {
         }
 
         private val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) {
+            override fun onReceive(c: Context, i: Intent) = guard("wall.receiver") { receive(i) }
+
+            private fun receive(i: Intent) {
                 when (i.action) {
                     Intent.ACTION_USER_PRESENT -> unlock()
                     Intent.ACTION_SCREEN_OFF -> {
@@ -97,7 +100,9 @@ class GlassWallpaperService : WallpaperService() {
             super.onDestroy()
         }
 
-        override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
+        override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) = guard("wall.pref") { pref(key) }
+
+        private fun pref(key: String?) {
             if (key == null || key.startsWith("w_") || key.startsWith("c_")) {
                 sensors(visible); draw()
             }
@@ -112,7 +117,9 @@ class GlassWallpaperService : WallpaperService() {
             draw()
         }
 
-        override fun onVisibilityChanged(v: Boolean) {
+        override fun onVisibilityChanged(v: Boolean) = guard("wall.visibility") { visibility(v) }
+
+        private fun visibility(v: Boolean) {
             visible = v
             if (v) {
                 if (lockOnly() || (km.isKeyguardLocked && anim?.isRunning != true)) renderer.lock = 1f
@@ -124,7 +131,7 @@ class GlassWallpaperService : WallpaperService() {
 
         override fun onOffsetsChanged(xOffset: Float, yOffset: Float, xStep: Float, yStep: Float, xPx: Int, yPx: Int) {
             renderer.page = xOffset
-            draw()
+            guard("wall.offsets") { draw() }
         }
 
         private fun unlock() {
@@ -169,7 +176,8 @@ class GlassWallpaperService : WallpaperService() {
         private val rot = FloatArray(9)
         private val ori = FloatArray(3)
 
-        override fun onSensorChanged(e: SensorEvent) {
+        override fun onSensorChanged(e: SensorEvent) = guard("GlassWallpaperService.sensor") { sensorSafe(e) }
+        private fun sensorSafe(e: SensorEvent) {
             val rx: Float
             val ry: Float
             if (e.sensor.type == Sensor.TYPE_GAME_ROTATION_VECTOR) {

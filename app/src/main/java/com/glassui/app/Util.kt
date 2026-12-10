@@ -29,7 +29,7 @@ fun c(hex: Long): Int = hex.toInt()
 val mainHandler = Handler(Looper.getMainLooper())
 
 fun later(ms: Long, r: () -> Unit) {
-    mainHandler.postDelayed(r, ms)
+    mainHandler.postDelayed({ guard("later") { r() } }, ms)
 }
 
 object Screen {

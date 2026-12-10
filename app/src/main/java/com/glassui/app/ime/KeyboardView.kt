@@ -1,5 +1,6 @@
 package com.glassui.app.ime
 
+import com.glassui.app.guard
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Canvas
@@ -241,7 +242,8 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
     }
 
     // ---------------------------------------------------------------- drawing
-    override fun onDraw(c: Canvas) {
+    override fun onDraw(c: Canvas) = guard("KeyboardView.draw") { drawSafe(c) }
+    private fun drawSafe(c: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         // background (translucent when the window blur is on)
@@ -631,7 +633,8 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
         return if (bd < gap * 2 + 1) best else null
     }
 
-    override fun onTouchEvent(e: MotionEvent): Boolean {
+    override fun onTouchEvent(e: MotionEvent): Boolean = guard("KeyboardView.touch", true) { touchSafe(e) }
+    private fun touchSafe(e: MotionEvent): Boolean {
         val i = e.actionIndex
         val id = e.getPointerId(i)
         val x = e.getX(i)

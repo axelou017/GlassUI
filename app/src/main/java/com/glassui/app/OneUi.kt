@@ -46,7 +46,8 @@ class GlyphView(ctx: Context, private val g: Glyph, private val color: Int) : Vi
     private val path = Path()
     private val r = RectF()
 
-    override fun onDraw(c: Canvas) {
+    override fun onDraw(c: Canvas) = guard("OneUi.draw") { drawSafe(c) }
+    private fun drawSafe(c: Canvas) {
         val w = width.toFloat()
         val cx = w / 2
         val cy = height / 2f

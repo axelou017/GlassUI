@@ -127,7 +127,8 @@ class MotionWatcher(private val s: GlassService) : SensorEventListener {
         mainHandler.removeCallbacks(fire)
     }
 
-    override fun onSensorChanged(e: SensorEvent) {
+    override fun onSensorChanged(e: SensorEvent) = guard("Features.sensor") { sensorSafe(e) }
+    private fun sensorSafe(e: SensorEvent) {
         val x = e.values[0]
         val y = e.values[1]
         val z = e.values[2]
@@ -221,7 +222,8 @@ class Sidebar(private val s: GlassService) {
         val hh = s.dpi(80f)
         val v = object : View(s) {
             val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0x99FFFFFF.toInt(); setShadowLayer(dp(3f), 0f, 0f, 0x55000000) }
-            override fun onDraw(c: android.graphics.Canvas) {
+            override fun onDraw(c: android.graphics.Canvas) = guard("Features.draw") { drawSafe(c) }
+            private fun drawSafe(c: android.graphics.Canvas) {
                 val w = dp(4f)
                 val cx = if (onRight) width - dp(4f) else dp(4f)
                 c.drawRoundRect(cx - w / 2, dp(6f), cx + w / 2, height - dp(6f), w, w, p)
