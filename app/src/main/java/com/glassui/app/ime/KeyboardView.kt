@@ -75,8 +75,8 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
     private var lastSpaceAt = 0L
 
     private val barH = dp(46f)
-    private val bottomPad = dp(6f)
-    private var navInset = 0
+    private val bottomPad = dp(14f) // lifts the keys a little above the system bar
+    private var navInset = systemNavHeight()
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
@@ -205,6 +205,32 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
         layoutKeys()
     }
 
+    private val tb = android.graphics.Rect()
+
+    /** Draws [t] centred on (cx, cy) using the real glyph bounds, so every label sits in the middle. */
+    private fun centerText(c: Canvas, t: String, cx: Float, cy: Float) {
+        if (t.isEmpty()) return
+        // capitals and lowercase share one baseline per size: centre on cap height, not on each glyph
+        tp.getTextBounds("H", 0, 1, tb)
+        val y = if (t.any { it.isLetterOrDigit() }) cy - tb.exactCenterY() else {
+            tp.getTextBounds(t, 0, t.length, tb); cy - tb.exactCenterY()
+        }
+        c.drawText(t, cx, y, tp)
+    }
+
+    /** Height of the bar Android draws under the keyboard (back / switch buttons), even with gestures. */
+    private fun systemNavHeight(): Int {
+        val r = context.resources
+        for (n in arrayOf("navigation_bar_frame_height", "navigation_bar_height")) {
+            val id = r.getIdentifier(n, "dimen", "android")
+            if (id > 0) {
+                val v = r.getDimensionPixelSize(id)
+                if (v > 0) return v
+            }
+        }
+        return 0
+    }
+
     private fun rowsHeight(): Float = rows.size * rowH
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -292,7 +318,7 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
             T.CHAR -> {
                 val label = if (upper()) k.text.uppercase() else k.text
                 tp.textSize = if (k.text.length > 1) dp(16f) else dp(23f)
-                c.drawText(label, cx, cy + tp.textSize * 0.36f, tp)
+                centerText(c, label, cx, cy)
                 if (k.hint.isNotEmpty()) {
                     tp.textSize = dp(10f); tp.alpha = 150
                     c.drawText(k.hint, k.r.right - dp(7f), k.r.top + dp(12f), tp)
@@ -301,12 +327,12 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
             }
             T.SPACE -> {
                 tp.textSize = dp(14f); tp.alpha = 160
-                c.drawText(if (spaceDrag) "◀  ▶" else "GlassUI", cx, cy + dp(5f), tp)
+                centerText(c, if (spaceDrag) "◀  ▶" else "GlassUI", cx, cy)
                 tp.alpha = 255
             }
             T.SYM, T.SYM2, T.ABC -> {
                 tp.textSize = dp(15f)
-                c.drawText(k.text, cx, cy + dp(5f), tp)
+                centerText(c, k.text, cx, cy)
             }
             T.ENTER -> drawEnter(c, cx, cy, fg)
             T.SHIFT -> drawShift(c, cx, cy, fg)
@@ -395,7 +421,7 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
         p.color = opaque(if (android.graphics.Color.alpha(keyColor) < 0xC0) blend(bgColor, keyColor) else keyColor)
         c.drawRoundRect(tmp, radius * 1.4f, radius * 1.4f, p)
         tp.color = textColor; tp.textSize = dp(32f)
-        c.drawText(if (upper()) k.text.uppercase() else k.text, cx, tmp.centerY() + dp(11f), tp)
+        centerText(c, if (upper()) k.text.uppercase() else k.text, cx, tmp.centerY())
     }
 
     private fun blend(a: Int, b: Int): Int {
@@ -574,7 +600,7 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
                 p.color = accent; tmp.set(l + dp(3f), top + dp(3f), l + cw - dp(3f), top + rowH - dp(3f)); c.drawRoundRect(tmp, radius, radius, p)
             }
             tp.textSize = dp(22f); tp.color = if (i == altSel) 0xFFFFFFFF.toInt() else textColor
-            c.drawText(if (upper()) a.uppercase() else a, l + cw / 2, top + rowH / 2 + dp(8f), tp)
+            centerText(c, if (upper()) a.uppercase() else a, l + cw / 2, top + rowH / 2)
         }
     }
 
@@ -958,7 +984,8 @@ class KeyboardView(private val ime: GlassKeyboard) : View(ime) {
     init {
         reload()
         setOnApplyWindowInsetsListener { _, ins ->
-            navInset = ins.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+            val t = android.view.WindowInsets.Type.navigationBars() or android.view.WindowInsets.Type.tappableElement()
+            navInset = maxOf(ins.getInsets(t).bottom, systemNavHeight())
             requestLayout(); ins
         }
     }
